@@ -9,6 +9,8 @@ class TokenUsageResponse(BaseModel):
     input_tokens: int
     output_tokens: int
     total_tokens: int
+    cached_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 class EstimationResponse(BaseModel):

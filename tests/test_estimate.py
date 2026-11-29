@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app, get_language_model
-from app.services.llm import ChatMessage, Completion, LanguageModelError, TokenUsage
+from app.services.estimation import stream_estimation
+from app.services.llm import ChatMessage, Completion, LanguageModelError, StreamUpdate, TokenUsage
 
 TRANSCRIPTION = (
     "En la reunión el cliente pidió una landing con formulario, HubSpot y un blog. "
@@ -19,7 +20,13 @@ class FakeLanguageModel:
             content="## Estimación: Landing con HubSpot\n\n**Total estimado: 90 horas**",
             model="fake-model",
             provider="openai",
-            usage=TokenUsage(input_tokens=12, output_tokens=8, total_tokens=20),
+            usage=TokenUsage(
+                input_tokens=12,
+                output_tokens=8,
+                total_tokens=20,
+                cached_tokens=4,
+                cache_write_tokens=1,
+            ),
         )
 
 
@@ -34,12 +41,47 @@ def test_estimate_returns_the_model_response(client: TestClient) -> None:
         "estimation": "## Estimación: Landing con HubSpot\n\n**Total estimado: 90 horas**",
         "model": "fake-model",
         "provider": "openai",
-        "usage": {"input_tokens": 12, "output_tokens": 8, "total_tokens": 20},
+        "usage": {
+            "input_tokens": 12,
+            "output_tokens": 8,
+            "total_tokens": 20,
+            "cached_tokens": 4,
+            "cache_write_tokens": 1,
+        },
     }
     assert fake.messages[0].role == "system"
     assert "Plataforma de gestión de inventario" in fake.messages[0].content
     assert "Landing inmobiliaria con HubSpot" in fake.messages[0].content
     assert fake.messages[1] == ChatMessage(role="user", content=TRANSCRIPTION)
+
+
+def test_stream_estimation_uses_the_same_prompt_and_yields_deltas() -> None:
+    class StreamingModel:
+        def __init__(self) -> None:
+            self.messages: list[ChatMessage] = []
+
+        def stream(self, messages: list[ChatMessage]) -> list[StreamUpdate]:
+            self.messages = messages
+            return [
+                StreamUpdate(text="## "),
+                StreamUpdate(text="Estimación"),
+                StreamUpdate(
+                    model="fake-model",
+                    usage=TokenUsage(input_tokens=3, output_tokens=2, total_tokens=5),
+                ),
+            ]
+
+    streaming = StreamingModel()
+
+    updates = list(stream_estimation(TRANSCRIPTION, streaming))
+
+    assert "".join(update.text for update in updates) == "## Estimación"
+    assert updates[-1].model == "fake-model"
+    assert updates[-1].usage is not None
+    assert updates[-1].usage.input_tokens == 3
+    assert streaming.messages[0].role == "system"
+    assert "Plataforma de gestión de inventario" in streaming.messages[0].content
+    assert streaming.messages[1] == ChatMessage(role="user", content=TRANSCRIPTION)
 
 
 def test_estimate_rejects_an_empty_transcription(client: TestClient) -> None:
