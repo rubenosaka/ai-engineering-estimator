@@ -21,8 +21,8 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title="Servicio de estimación de software (CAG)",
         description=(
-            "Genera una estimación de software a partir de la transcripción de una reunión. "
-            "El contexto de referencia viaja en el prompt."
+            "Genera una estimación de software a partir de un encargo tipado. "
+            "El prompt vive en plantillas versionadas."
         ),
         version="0.1.0",
     )

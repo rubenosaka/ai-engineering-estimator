@@ -2,30 +2,27 @@ from collections.abc import Iterator
 
 from pydantic import BaseModel
 
-from app.context.examples import ESTIMATION_EXAMPLES
 from app.services.llm import ChatMessage, Completion, LanguageModel, StreamUpdate, TokenUsage
-from app.services.prompt import build_system_prompt
 
 
 class Estimation(BaseModel):
-    estimation: str
+    text: str
     model: str
     provider: str
     usage: TokenUsage
 
 
-def _messages(transcription: str) -> list[ChatMessage]:
+def _messages(system: str, user: str) -> list[ChatMessage]:
     return [
-        ChatMessage(role="system", content=build_system_prompt(ESTIMATION_EXAMPLES)),
-        ChatMessage(role="user", content=transcription),
+        ChatMessage(role="system", content=system),
+        ChatMessage(role="user", content=user),
     ]
 
 
-def generate_estimation(transcription: str, language_model: LanguageModel) -> Estimation:
-    messages = _messages(transcription)
-    completion: Completion = language_model.complete(messages)
+def generate_estimation(system: str, user: str, language_model: LanguageModel) -> Estimation:
+    completion: Completion = language_model.complete(_messages(system, user))
     return Estimation(
-        estimation=completion.content,
+        text=completion.content,
         model=completion.model,
         provider=completion.provider,
         usage=completion.usage,
@@ -33,7 +30,8 @@ def generate_estimation(transcription: str, language_model: LanguageModel) -> Es
 
 
 def stream_estimation(
-    transcription: str,
+    system: str,
+    user: str,
     language_model: LanguageModel,
 ) -> Iterator[StreamUpdate]:
-    yield from language_model.stream(_messages(transcription))
+    yield from language_model.stream(_messages(system, user))
