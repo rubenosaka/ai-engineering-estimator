@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.routers.estimations import create_router
+from app.routers.sessions import create_router as create_sessions_router
 from app.services.llm import LanguageModel
 from app.services.providers.factory import build_language_model
 
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
     )
     application.include_router(create_router(get_language_model), prefix="/api/v1")
+    application.include_router(create_sessions_router(get_language_model))
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "gpt-4o-mini"
     APP_ENV: Literal["development", "staging", "production"] = "development"
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "DEBUG"
+    MAX_CONVERSATION_TURNS: int = 6
+    MAX_ATTACHMENT_CHARS: int = 60_000
 
 
 @lru_cache

@@ -32,7 +32,9 @@ Rellena en `.env` la clave del proveedor indicado por `LLM_PROVIDER`.
 - Salud: http://localhost:8000/health
 - Swagger: http://localhost:8000/docs
 - Formulario: http://localhost:8501
-- Estimación: `POST /api/v1/estimate`
+- Estimación transaccional: `POST /api/v1/estimate`
+- Sesión: `POST /sessions`
+- Estimación conversacional: `POST /sessions/{session_id}/estimate`
 
 Cuerpo:
 
@@ -68,3 +70,19 @@ Las pruebas del endpoint usan un modelo falso. Las de `tests/prompts` renderizan
 ## Prompts
 
 Las plantillas están en `app/prompts/estimation/v1` y `app/prompts/estimation/v2`. Cada versión tiene `system.j2`, `user.j2` y `examples.j2`. Una versión nueva es un directorio `vN` junto a los anteriores; el endpoint la acepta con `?prompt_version=vN`.
+
+## Sesión 5 — Memoria conversacional y adjuntos
+
+`POST /sessions` crea una sesión vacía y devuelve un `session_id`. `POST /sessions/{session_id}/estimate` recibe `multipart/form-data` con `transcript`, los campos tipados del formulario y adjuntos opcionales. `GET /sessions/{session_id}` muestra el `project_metadata` y el tamaño del historial.
+
+El historial y los hechos del proyecto viven separados. `ConversationHistory` guarda los últimos `MAX_CONVERSATION_TURNS` pares user+assistant. El system prompt se regenera en cada turno e incluye un bloque `<project_metadata>`. Si la sesión acaba de nacer, ese bloque está vacío.
+
+Los adjuntos siguen el camino B: el servicio extrae el texto con `pypdf` y `python-docx` y lo concatena a la transcripción con el separador `--- attachment: filename ---`. Así el modelo sigue recibiendo texto, el wrapper no queda atado a la Files API de un proveedor y el mismo texto podrá trocearse más adelante.
+
+Tras cada estimación, una segunda llamada al mismo `LanguageModel` extrae `project_metadata` en JSON. Se eligió el extractor frente a una heurística porque el usuario puede parafrasear el nombre, el equipo o el alcance. Si esa llamada falla, se conserva la metadata anterior.
+
+La memoria vive en un diccionario del proceso. Un reinicio la borra; en esta fase no hace falta Redis ni base de datos.
+
+```powershell
+uv run pytest tests/test_sessions.py
+```

@@ -1,0 +1,19 @@
+<previous_metadata>
+{% if previous_is_empty %}
+{% else %}
+Nombre: {{ previous.project_name or "null" }}
+Equipo asumido: {{ previous.assumed_team_size or "null" }}
+Tecnologías: {% if previous.mentioned_technologies %}{{ previous.mentioned_technologies | join(", ") }}{% else %}ninguna{% endif %}
+Alcance acordado: {{ previous.agreed_scope or "null" }}
+{% endif %}
+</previous_metadata>
+
+<latest_user_transcript>
+{{ transcript }}
+</latest_user_transcript>
+
+<latest_assistant_estimation>
+{{ estimation }}
+</latest_assistant_estimation>
+
+Extrae la ProjectMetadata de este turno. Usa null o una lista vacía en los campos que no puedas fundamentar.

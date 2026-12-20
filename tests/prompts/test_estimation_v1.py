@@ -29,6 +29,13 @@ def _request(**overrides: object) -> EstimationRequest:
     return EstimationRequest.model_validate(data)
 
 
+def test_empty_project_metadata_leaves_the_system_block_empty() -> None:
+    system, _ = render_estimation_prompt(_request())
+
+    assert "<project_metadata>\n</project_metadata>" in system
+    assert "Nombre:" not in system
+
+
 def test_user_prompt_contains_the_description_literally() -> None:
     system, user = render_estimation_prompt(_request())
 

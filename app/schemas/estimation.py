@@ -2,6 +2,8 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+from app.sessions import ProjectMetadata
+
 
 class ProjectType(str, Enum):
     MOBILE_APP = "mobile_app"
@@ -50,3 +52,19 @@ class EstimationResponse(BaseModel):
     model: str
     provider: str
     usage: TokenUsageResponse
+
+
+class CreateSessionResponse(BaseModel):
+    session_id: str
+
+
+class SessionInfoResponse(BaseModel):
+    session_id: str
+    message_count: int
+    max_turns: int
+    metadata: ProjectMetadata
+
+
+class SessionEstimationResponse(EstimationResponse):
+    session_id: str
+    project_metadata: ProjectMetadata

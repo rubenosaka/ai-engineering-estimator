@@ -20,7 +20,14 @@ def _messages(system: str, user: str) -> list[ChatMessage]:
 
 
 def generate_estimation(system: str, user: str, language_model: LanguageModel) -> Estimation:
-    completion: Completion = language_model.complete(_messages(system, user))
+    return generate_from_messages(_messages(system, user), language_model)
+
+
+def generate_from_messages(
+    messages: list[ChatMessage],
+    language_model: LanguageModel,
+) -> Estimation:
+    completion: Completion = language_model.complete(messages)
     return Estimation(
         text=completion.content,
         model=completion.model,
